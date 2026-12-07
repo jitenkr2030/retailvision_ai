@@ -1,0 +1,86 @@
+{% extends 'app_base.html' %}
+{% load static %}
+
+{% block topbar_title %}Live Camera — {{ camera.name }}{% endblock %}
+
+{% block body %}
+<div class="row mb-3">
+  <div class="col">
+    <h4 style="font-weight: 700; margin: 0;"><i class="bi bi-camera-video" style="color: var(--accent);"></i> {{ camera.name }} — Live View</h4>
+    <p class="text-muted-app" style="font-size: 13px; margin: 4px 0 0;">{{ camera.location }} · {{ camera.resolution }} @ {{ camera.fps }}fps · RTSP {{ camera.rtsp_url }}</p>
+  </div>
+  <div class="col-auto">
+    {% if camera.status == 'online' %}<span class="badge-soft-success">● Online</span>
+    {% elif camera.status == 'offline' %}<span class="badge-soft-danger">● Offline</span>
+    {% else %}<span class="badge-soft-warning">● Maintenance</span>{% endif %}
+  </div>
+</div>
+
+<div class="panel">
+  <div class="panel-head">
+    <div>
+      <div class="panel-title"><i class="bi bi-display"></i> Live MJPEG stream</div>
+      <div class="panel-sub">Annotated frames from the edge device — person detection boxes + track IDs</div>
+    </div>
+    <span class="badge-soft-success"><i class="bi bi-broadcast"></i> LIVE</span>
+  </div>
+
+  <div style="background: #000; border-radius: 10px; overflow: hidden; aspect-ratio: 4/3; display: flex; align-items: center; justify-content: center;">
+    {% if stream_url %}
+      <img src="{{ stream_url }}" alt="Live camera stream" style="width: 100%; height: 100%; object-fit: contain;">
+    {% else %}
+      <div style="text-align: center; color: #97a3bd;">
+        <i class="bi bi-camera-video-off" style="font-size: 48px;"></i>
+        <p style="margin-top: 12px;">No active live session.</p>
+        <p style="font-size: 12px;">Start the edge device with <code style="color: var(--accent);">python -m edge_client --synthetic --store-id {{ store.id }} --camera-id {{ camera.id }} --stream-port 8081</code></p>
+      </div>
+    {% endif %}
+  </div>
+</div>
+
+<div class="grid-2">
+  <div class="panel">
+    <div class="panel-head"><div class="panel-title">Edge device</div></div>
+    <p style="font-size: 13px; color: var(--text-secondary);">This live view is produced by the on-premise AI edge device, which runs OpenCV motion detection + centroid tracking on the camera stream and serves annotated MJPEG frames to the browser. The cloud dashboard only consumes the lightweight MJPEG feed and aggregated event metrics — never raw video.</p>
+    <div class="reco-card">
+      <div class="reco-icon"><i class="bi bi-cpu"></i></div>
+      <div>
+        <div class="reco-title">Computer vision pipeline</div>
+        <div class="reco-text">MOG2 background subtraction → contour extraction → area/aspect filter → centroid tracker with track IDs → zone + tripwire resolution → event emit</div>
+      </div>
+    </div>
+    <div class="reco-card">
+      <div class="reco-icon success"><i class="bi bi-shield-lock"></i></div>
+      <div>
+        <div class="reco-title">Privacy</div>
+        <div class="reco-text">Only anonymized events (visitor_token hashes + counts) leave the edge device. No video frames, faceprints or identifying data are stored in the cloud.</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="panel">
+    <div class="panel-head"><div class="panel-title">How to connect a real camera</div></div>
+    <div class="reco-card">
+      <div class="reco-icon"><i class="bi bi-1-circle"></i></div>
+      <div>
+        <div class="reco-title">Install the edge client</div>
+        <div class="reco-text"><code style="color: var(--accent);">pip install opencv-python numpy</code> on a mini-PC / Raspberry Pi / Jetson at the store.</div>
+      </div>
+    </div>
+    <div class="reco-card">
+      <div class="reco-icon"><i class="bi bi-2-circle"></i></div>
+      <div>
+        <div class="reco-title">Run the runner with your RTSP URL</div>
+        <div class="reco-text"><code style="color: var(--accent); font-size: 11px;">python -m edge_client --rtsp rtsp://user:pass@192.168.1.10/stream --api-key rv_xxx --store-id {{ store.id }} --camera-id {{ camera.id }} --stream-port 8081</code></div>
+      </div>
+    </div>
+    <div class="reco-card">
+      <div class="reco-icon"><i class="bi bi-3-circle"></i></div>
+      <div>
+        <div class="reco-title">Verify in this dashboard</div>
+        <div class="reco-text">The live stream + footfall counters will update in real time. The cloud never sees the raw video — only aggregated events under your org's API key.</div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

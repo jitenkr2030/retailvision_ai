@@ -1,0 +1,54 @@
+{% extends 'app_base.html' %}
+{% load static %}
+
+{% block topbar_title %}Webhooks{% endblock %}
+
+{% block body %}
+<div class="row mb-3">
+  <div class="col">
+    <h4 style="font-weight: 700; margin: 0;"><i class="bi bi-webhook" style="color: var(--accent);"></i> Outbound Webhooks</h4>
+    <p class="text-muted-app" style="font-size: 13px; margin: 4px 0 0;">HTTP POST callbacks fired when alerts trigger. Payload is HMAC-SHA256-signed with each webhook's secret.</p>
+  </div>
+</div>
+
+<div class="panel">
+  <div class="panel-head"><div class="panel-title">Configured webhooks</div></div>
+  {% if webhooks %}
+  <table class="table-dark-app">
+    <thead><tr><th>Name</th><th>URL</th><th>Events</th><th>Status</th></tr></thead>
+    <tbody>
+      {% for w in webhooks %}
+      <tr>
+        <td><strong>{{ w.name }}</strong></td>
+        <td class="num" style="font-size: 11px;">{{ w.url }}</td>
+        <td class="num">{{ w.events }}</td>
+        <td>{% if w.enabled %}<span class="badge-soft-success">Enabled</span>{% else %}<span class="badge-soft-warning">Disabled</span>{% endif %}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+    <div class="empty-state"><i class="bi bi-webhook"></i><div>No webhooks configured. Add one via Django admin to receive alert callbacks.</div></div>
+  {% endif %}
+</div>
+
+<div class="panel">
+  <div class="panel-head"><div class="panel-title">Webhook payload format</div></div>
+  <pre style="background: #0b0e1a; padding: 14px; border-radius: 8px; font-family: 'JetBrains Mono', monospace; font-size: 12px; color: #97a3bd; overflow-x: auto;">POST &lt;your webhook URL&gt;
+Content-Type: application/json
+X-RV-Signature: sha256=&lt;hmac&gt;
+X-RV-Event: &lt;rule code&gt;
+
+{
+  "event_id": 42,
+  "title": "High footfall spike",
+  "message": "642 visitors on 2026-12-05 (threshold 600).",
+  "severity": "warning",
+  "status": "open",
+  "store_code": "BLR-01",
+  "store_name": "Metro Mart — Indiranagar",
+  "triggered_at": "2026-12-05T18:30:00+00:00",
+  "rule_code": "footfall_gt"
+}</pre>
+</div>
+{% endblock %}

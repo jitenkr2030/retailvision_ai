@@ -1,0 +1,58 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block body_class %}landing-body{% endblock %}
+
+{% block content %}
+<div class="auth-wrap">
+  <div class="auth-aside">
+    <div class="landing-brand" style="margin-bottom: 30px;">
+      <div class="brand-logo"><i class="bi bi-cctv"></i></div>
+      <div>
+        <div class="brand-name">RetailVision <span style="color:var(--accent)">AI</span></div>
+        <div class="brand-tag" style="color: var(--text-muted); font-size: 11px;">Retail Intelligence Platform</div>
+      </div>
+    </div>
+    <h2>Start your free trial.<br>14 days. No card required.</h2>
+    <p>Pick a plan, connect your cameras (or use our demo data) and see your retail intelligence dashboard within minutes.</p>
+  </div>
+
+  <div class="auth-main">
+    <h3 style="margin-bottom: 6px;">Create your account</h3>
+    <p style="color: var(--text-muted); margin-bottom: 24px; font-size: 13px;">You'll be the owner / admin of a new organization.</p>
+
+    {% if error %}
+      <div class="alert alert-danger" style="background: rgba(248,113,113,0.1); border-color: rgba(248,113,113,0.3); color: var(--danger); font-size: 13px;">{{ error }}</div>
+    {% endif %}
+
+    <form method="post" class="auth-form">
+      {% csrf_token %}
+      <div class="form-group">
+        <label>Organization / store name</label>
+        <input type="text" name="org_name" placeholder="e.g. Acme Retail" required autofocus>
+      </div>
+      <div class="form-group">
+        <label>Email</label>
+        <input type="email" name="email" placeholder="you@business.com" required>
+      </div>
+      <div class="form-group">
+        <label>Password</label>
+        <input type="password" name="password" placeholder="At least 8 characters" required minlength="8">
+      </div>
+      <div class="form-group">
+        <label>Subscription plan</label>
+        <select name="plan">
+          {% for plan in plans %}
+            <option value="{{ plan.slug }}" {% if plan.is_popular %}selected{% endif %}>{{ plan.name }} — {% if plan.price_inr_monthly == 0 %}Custom{% else %}₹{{ plan.price_inr_monthly }}/mo{% endif %} ({{ plan.camera_min }}-{{ plan.camera_max }} cams)</option>
+          {% endfor %}
+        </select>
+      </div>
+      <button type="submit" class="btn-primary-grad" style="width: 100%; padding: 12px; font-size: 14px;">Create account & start trial</button>
+    </form>
+
+    <p style="margin-top: 20px; font-size: 13px; color: var(--text-muted); text-align: center;">
+      Already have an account? <a href="{% url 'login' %}">Sign in</a>
+    </p>
+  </div>
+</div>
+{% endblock %}

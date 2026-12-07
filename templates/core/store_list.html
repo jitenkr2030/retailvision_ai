@@ -1,0 +1,30 @@
+{% extends 'app_base.html' %}
+{% load static %}
+
+{% block topbar_title %}Stores{% endblock %}
+
+{% block body %}
+<div class="row mb-3">
+  <div class="col">
+    <h4 style="font-weight: 700; margin: 0;"><i class="bi bi-shop" style="color: var(--accent);"></i> Your stores</h4>
+    <p class="text-muted-app" style="font-size: 13px; margin: 4px 0 0;">Select a store to view its analytics dashboards.</p>
+  </div>
+</div>
+
+<div class="panel">
+  <table class="table-dark-app">
+    <thead><tr><th>Store</th><th>Code</th><th>City</th><th>State</th><th>Status</th></tr></thead>
+    <tbody>
+      {% for s in stores %}
+        <tr>
+          <td><a href="{% url 'store_switch' s.id %}">{{ s.name }}</a></td>
+          <td class="num">{{ s.code }}</td>
+          <td>{{ s.city }}</td>
+          <td>{{ s.state }}</td>
+          <td>{% if s.is_active %}<span class="badge-soft-success">Active</span>{% else %}<span class="badge-soft-warning">Inactive</span>{% endif %}</td>
+        </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

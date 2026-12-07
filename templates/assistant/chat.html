@@ -1,0 +1,126 @@
+{% extends 'app_base.html' %}
+{% load static %}
+
+{% block topbar_title %}AI Business Intelligence Assistant{% endblock %}
+
+{% block body %}
+<div class="chat-wrap">
+  <div class="chat-main">
+    <div class="chat-header">
+      <div class="chat-bot-avatar"><i class="bi bi-robot"></i></div>
+      <div>
+        <div style="font-weight: 600;">RetailVision AI Assistant</div>
+        <div style="font-size: 12px; color: var(--text-muted);">Grounded in your real camera analytics and POS data</div>
+      </div>
+    </div>
+
+    <div class="chat-messages" id="chatMessages">
+      <div class="chat-bubble assistant">
+        <span class="intent-tag">welcome</span>
+        Hi! I'm your RetailVision AI assistant. I can answer questions about footfall, conversion, queues, staffing, promotions and more — using your actual analytics data. Try one of the suggestions on the right, or ask anything.
+      </div>
+      {% for h in history %}
+        <div class="chat-bubble {% if h.role == 'user' %}user{% else %}assistant{% endif %}">{{ h.content }}</div>
+      {% endfor %}
+    </div>
+
+    <div class="chat-input-bar">
+      <input type="text" id="chatInput" class="chat-input" placeholder="Ask: Why did sales decrease yesterday?..." autocomplete="off">
+      <button id="chatSend" class="chat-send"><i class="bi bi-send"></i> Send</button>
+    </div>
+  </div>
+
+  <aside class="chat-side">
+    <div style="font-size: 12px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.8px; margin-bottom: 12px; font-weight: 600;">Try asking</div>
+    {% for s in suggestions %}
+      <button class="suggestion-chip" data-q="{{ s }}">{{ s }}</button>
+    {% endfor %}
+
+    <div style="margin-top: 24px; padding: 14px; background: var(--bg-elevated); border-radius: 10px; border: 1px solid var(--border);">
+      <div style="font-size: 12px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.6px; margin-bottom: 6px; font-weight: 600;">Scope</div>
+      <div style="font-size: 13px;">{{ store.name }}</div>
+      <div style="font-size: 11px; color: var(--text-muted); margin-top: 2px;">All answers are derived from this store's last 30 days of analytics.</div>
+    </div>
+
+    <div style="margin-top: 16px; padding: 14px; background: rgba(96,165,250,0.06); border-radius: 10px; border: 1px solid rgba(96,165,250,0.18); font-size: 12px; color: #bcd2f5;">
+      <i class="bi bi-shield-check" style="color: var(--info);"></i> The assistant never invents numbers — every answer is computed from your real data.
+    </div>
+  </aside>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+(function () {
+  const messagesEl = document.getElementById('chatMessages');
+  const inputEl = document.getElementById('chatInput');
+  const sendBtn = document.getElementById('chatSend');
+
+  function scrollDown() {
+    messagesEl.scrollTop = messagesEl.scrollHeight;
+  }
+  scrollDown();
+
+  function addBubble(role, content, intent) {
+    const div = document.createElement('div');
+    div.className = 'chat-bubble ' + role;
+    if (role === 'assistant' && intent) {
+      div.innerHTML = '<span class="intent-tag">' + intent + '</span>' + escapeHtml(content);
+    } else {
+      div.textContent = content;
+    }
+    messagesEl.appendChild(div);
+    scrollDown();
+  }
+
+  function escapeHtml(s) {
+    return s.replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  }
+
+  function send(question) {
+    if (!question.trim()) return;
+    addBubble('user', question);
+    inputEl.value = '';
+    sendBtn.disabled = true;
+    const thinking = document.createElement('div');
+    thinking.className = 'chat-bubble assistant';
+    thinking.textContent = 'Analyzing your data...';
+    messagesEl.appendChild(thinking);
+    scrollDown();
+
+    fetch('{% url "assistant:ask" %}', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-CSRFToken': '{{ csrf_token }}' },
+      body: JSON.stringify({ question })
+    })
+    .then(r => r.json())
+    .then(data => {
+      thinking.remove();
+      if (data.error) {
+        addBubble('assistant', 'Sorry — ' + data.error, 'error');
+      } else {
+        addBubble('assistant', data.answer, data.intent);
+        if (data.suggestions && data.suggestions.length) {
+          // Could render suggestion chips inside the bubble
+        }
+      }
+    })
+    .catch(err => {
+      thinking.remove();
+      addBubble('assistant', 'Connection error — please retry.', 'error');
+    })
+    .finally(() => { sendBtn.disabled = false; inputEl.focus(); });
+  }
+
+  sendBtn.addEventListener('click', () => send(inputEl.value));
+  inputEl.addEventListener('keydown', e => {
+    if (e.key === 'Enter') send(inputEl.value);
+  });
+
+  // Suggestion chips
+  document.querySelectorAll('.suggestion-chip').forEach(btn => {
+    btn.addEventListener('click', () => send(btn.dataset.q));
+  });
+})();
+</script>
+{% endblock %}

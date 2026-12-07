@@ -1,0 +1,156 @@
+{% extends 'app_base.html' %}
+{% load static humanize %}
+
+{% block topbar_title %}Predictive Forecast — {{ store.name }}{% endblock %}
+
+{% block body %}
+<div class="row mb-3">
+  <div class="col">
+    <h4 style="font-weight: 700; margin: 0;"><i class="bi bi-graph-up-arrow" style="color: var(--accent);"></i> Predictive Analytics</h4>
+    <p class="text-muted-app" style="font-size: 13px; margin: 4px 0 0;">7-day forecast for footfall and revenue. Day-of-week average ensemble with short-term trend dampening. <strong>New module — suggested enhancement.</strong></p>
+  </div>
+  <div class="col-auto">
+    <a href="{% url 'forecast:refresh' %}" class="btn-primary-grad"><i class="bi bi-arrow-repeat"></i> Refresh forecast</a>
+  </div>
+</div>
+
+<div class="kpi-grid">
+  <div class="kpi-card">
+    <div class="kpi-label"><i class="bi bi-people"></i> Forecast visitors (7d)</div>
+    <div class="kpi-value">{{ total_forecast_visitors_7d|intcomma }}</div>
+    <div class="kpi-sub">Predicted total over next 7 days</div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-label"><i class="bi bi-cash-stack"></i> Forecast revenue (7d)</div>
+    <div class="kpi-value">₹{{ total_forecast_revenue_7d|intcomma }}</div>
+    <div class="kpi-sub">Predicted total over next 7 days</div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-label"><i class="bi bi-calendar-week"></i> Model</div>
+    <div class="kpi-value" style="font-size: 16px;">DOWA v1</div>
+    <div class="kpi-sub">Day-of-week avg + trend</div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-label"><i class="bi bi-shield-check"></i> Confidence</div>
+    <div class="kpi-value">70%</div>
+    <div class="kpi-sub">Band: ±15%</div>
+  </div>
+</div>
+
+<div class="panel">
+  <div class="panel-head">
+    <div>
+      <div class="panel-title">Footfall forecast — next 7 days</div>
+      <div class="panel-sub">Actual history (14d) + forecast with confidence band</div>
+    </div>
+  </div>
+  <div class="chart-wrap tall"><canvas id="footfallForecastChart"></canvas></div>
+</div>
+
+<div class="panel">
+  <div class="panel-head">
+    <div>
+      <div class="panel-title">Revenue forecast — next 7 days</div>
+      <div class="panel-sub">Predicted daily revenue</div>
+    </div>
+  </div>
+  <div class="chart-wrap"><canvas id="revenueForecastChart"></canvas></div>
+</div>
+
+<div class="panel">
+  <div class="panel-head"><div class="panel-title">Daily forecast detail</div></div>
+  <table class="table-dark-app">
+    <thead><tr><th>Date</th><th>Day</th><th class="text-right">Footfall</th><th class="text-right">Revenue ₹</th><th class="text-right">Transactions</th><th class="text-right">Conversion %</th></tr></thead>
+    <tbody>
+      {% for r in forecast_rows %}
+      <tr>
+        <td class="num">{{ r.date }}</td>
+        <td>{{ r.day_name }}</td>
+        <td class="num text-right">{{ r.footfall|floatformat:0|intcomma }}</td>
+        <td class="num text-right">₹{{ r.revenue|intcomma }}</td>
+        <td class="num text-right">{{ r.transactions|intcomma }}</td>
+        <td class="num text-right">{{ r.conversion|floatformat:1 }}%</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+<div class="panel">
+  <div class="panel-head"><div class="panel-title">About this model</div></div>
+  <div class="reco-card">
+    <div class="reco-icon"><i class="bi bi-cpu"></i></div>
+    <div>
+      <div class="reco-title">Day-of-week average + trend dampening</div>
+      <div class="reco-text">For each future date d: <code>pred = mean(same-weekday history over last 4 weeks) × (1 + 0.5 × trend)</code>, where trend is the week-over-week delta of the last two 7-day windows. Lower bound = pred × 0.85, upper = pred × 1.15.</div>
+    </div>
+  </div>
+  <div class="reco-card">
+    <div class="reco-icon warn"><i class="bi bi-lightning-charge"></i></div>
+    <div>
+      <div class="reco-title">Production upgrade path</div>
+      <div class="reco-text">For higher accuracy swap <code>ForecastEngine.forecast()</code> for Prophet (additive seasonality + holidays) or a small LSTM. The dashboard code is unchanged.</div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+(function () {
+  // Build combined labels: 14d history + 7d forecast
+  const histLabels = {{ history_labels|safe }};
+  const histValues = {{ history_footfall|safe }};
+  const fcLabels = {{ forecast_labels_foot|safe }};
+  const fcValues = {{ forecast_footfall|safe }};
+  const fcLower = {{ forecast_lower|safe }};
+  const fcUpper = {{ forecast_upper|safe }};
+
+  // Null-pad history to forecast horizon (so we get a continuous axis)
+  const combinedLabels = histLabels.concat(fcLabels);
+  const histPadded = histValues.concat(new Array(fcValues.length).fill(null));
+  const fcStartPad = new Array(histValues.length - 1).fill(null).concat([histValues[histValues.length - 1]]).concat(fcValues);
+  const fcLowerPad = new Array(histValues.length - 1).fill(null).concat([histValues[histValues.length - 1]]).concat(fcLower);
+  const fcUpperPad = new Array(histValues.length - 1).fill(null).concat([histValues[histValues.length - 1]]).concat(fcUpper);
+
+  const fctx = document.getElementById('footfallForecastChart').getContext('2d');
+  new Chart(fctx, {
+    type: 'line',
+    data: {
+      labels: combinedLabels,
+      datasets: [
+        { label: 'Actual footfall', data: histPadded, borderColor: 'rgba(96,165,250,1)', backgroundColor: 'rgba(96,165,250,0.1)', tension: 0.3, borderWidth: 2, pointRadius: 2 },
+        { label: 'Forecast', data: fcStartPad, borderColor: 'rgba(34,211,238,1)', backgroundColor: 'rgba(34,211,238,0.05)', borderDash: [6, 4], tension: 0.3, borderWidth: 2, pointRadius: 3, fill: false },
+        { label: 'Upper bound', data: fcUpperPad, borderColor: 'rgba(52,211,153,0.4)', backgroundColor: 'rgba(52,211,153,0.08)', tension: 0.3, borderWidth: 1, pointRadius: 0, fill: '+1' },
+        { label: 'Lower bound', data: fcLowerPad, borderColor: 'rgba(248,113,113,0.4)', backgroundColor: 'transparent', tension: 0.3, borderWidth: 1, pointRadius: 0, fill: false }
+      ]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { labels: { boxWidth: 10 } } },
+      scales: { y: { beginAtZero: true, grid: { color: 'rgba(255,255,255,0.04)' } }, x: { grid: { display: false }, ticks: { maxRotation: 45, minRotation: 45 } } }
+    }
+  });
+
+  // Revenue forecast
+  const revLabels = {{ forecast_labels_rev|safe }};
+  const revValues = {{ forecast_revenue|safe }};
+  const rctx = document.getElementById('revenueForecastChart').getContext('2d');
+  const grad = rctx.createLinearGradient(0, 0, 0, 240);
+  grad.addColorStop(0, 'rgba(168,85,247,0.7)');
+  grad.addColorStop(1, 'rgba(168,85,247,0.1)');
+  new Chart(rctx, {
+    type: 'bar',
+    data: {
+      labels: revLabels,
+      datasets: [{ label: 'Forecast revenue ₹', data: revValues, backgroundColor: grad, borderRadius: 5 }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { display: false } },
+      scales: { y: { beginAtZero: true, grid: { color: 'rgba(255,255,255,0.04)' } }, x: { grid: { display: false } } }
+    }
+  });
+})();
+</script>
+{% endblock %}

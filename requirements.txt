@@ -1,0 +1,18 @@
+# RetailVision AI — Python dependencies
+# Cloud platform
+Django>=5.0,<7.0
+djangorestframework>=3.14
+django-crispy-forms>=2.0
+crispy-bootstrap4>=2024.0
+
+# Edge device client (only needed on the edge device, not the cloud server)
+opencv-python>=4.5
+numpy>=1.20
+
+# Production extras (uncomment for production deployment)
+# psycopg2-binary  # PostgreSQL driver
+# celery>=5.0       # Async task queue
+# redis>=4.0        # Celery broker + Channels layer
+# channels          # WebSocket / SSE real-time
+# gunicorn          # Production WSGI server
+# whitenoise        # Static file serving in production

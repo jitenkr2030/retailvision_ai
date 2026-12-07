@@ -1,0 +1,88 @@
+{% extends 'app_base.html' %}
+{% load humanize static %}
+
+{% block topbar_title %}Smart Alerts & Notifications{% endblock %}
+
+{% block body %}
+<div class="row mb-3">
+  <div class="col">
+    <h4 style="font-weight: 700; margin: 0;"><i class="bi bi-bell" style="color: var(--accent);"></i> Smart Alerts & Notifications</h4>
+    <p class="text-muted-app" style="font-size: 13px; margin: 4px 0 0;">High footfall, queue congestion, low engagement, occupancy, camera offline, low staff coverage. Notifications via dashboard, email and WhatsApp.</p>
+  </div>
+  <div class="col-auto">
+    <a href="{% url 'alerts:run' %}" class="btn-primary-grad"><i class="bi bi-play-circle"></i> Run rules engine</a>
+  </div>
+</div>
+
+<div class="kpi-grid">
+  <div class="kpi-card">
+    <div class="kpi-label"><i class="bi bi-bell"></i> Open alerts</div>
+    <div class="kpi-value">{{ open_count }}</div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-label"><i class="bi bi-list-check"></i> Active rules</div>
+    <div class="kpi-value">{{ rules|length }}</div>
+  </div>
+</div>
+
+<div class="panel">
+  <div class="panel-head">
+    <div><div class="panel-title">Recent alert events</div><div class="panel-sub">Last 50 fired events</div></div>
+  </div>
+
+  {% if events %}
+    {% for a in events %}
+      <div class="alert-row {{ a.severity }} {{ a.status }}">
+        <div class="alert-icon {{ a.severity }}"><i class="bi bi-{% if a.severity == 'critical' %}exclamation-octagon{% elif a.severity == 'warning' %}exclamation-triangle{% else %}info-circle{% endif %}"></i></div>
+        <div>
+          <div class="alert-title">{{ a.title }}</div>
+          <div class="alert-msg">{{ a.message }}</div>
+          <div class="alert-meta">
+            {{ a.triggered_at|date:"Y-m-d H:i" }} · {{ a.triggered_at|timesince }} ago
+            {% if a.channel_email %} · <i class="bi bi-envelope"></i>{% endif %}
+            {% if a.channel_whatsapp %} · <i class="bi bi-whatsapp"></i>{% endif %}
+          </div>
+        </div>
+        <div class="alert-actions">
+          <span class="badge badge-soft-{% if a.status == 'open' %}danger{% elif a.status == 'ack' %}warning{% else %}success{% endif %}">{{ a.status|upper }}</span>
+          {% if a.status == 'open' %}
+            <a href="{% url 'alerts:ack' a.id %}" class="btn-icon" title="Acknowledge"><i class="bi bi-check2-square"></i></a>
+          {% elif a.status == 'ack' %}
+            <a href="{% url 'alerts:resolve' a.id %}" class="btn-icon" title="Resolve"><i class="bi bi-check2-circle"></i></a>
+          {% endif %}
+        </div>
+      </div>
+    {% endfor %}
+  {% else %}
+    <div class="empty-state"><i class="bi bi-bell-slash"></i><div>No alert events yet. Run the rules engine to evaluate.</div></div>
+  {% endif %}
+</div>
+
+<div class="panel">
+  <div class="panel-head">
+    <div><div class="panel-title">Configured alert rules</div><div class="panel-sub">Threshold-based, multi-channel</div></div>
+  </div>
+  <table class="table-dark-app">
+    <thead><tr><th>Rule</th><th>Condition</th><th>Severity</th><th>Channels</th><th>Status</th></tr></thead>
+    <tbody>
+      {% for r in rules %}
+        <tr>
+          <td><strong>{{ r.name }}</strong><br><small style="color: var(--text-muted);">{{ r.code }}</small></td>
+          <td class="num">{{ r.condition }}</td>
+          <td>
+            {% if r.severity == 'critical' %}<span class="badge-soft-danger">Critical</span>
+            {% elif r.severity == 'warning' %}<span class="badge-soft-warning">Warning</span>
+            {% else %}<span class="badge-soft-success">Info</span>{% endif %}
+          </td>
+          <td>
+            {% if r.channel_dashboard %}<i class="bi bi-display" title="Dashboard"></i> {% endif %}
+            {% if r.channel_email %}<i class="bi bi-envelope" title="Email"></i> {% endif %}
+            {% if r.channel_whatsapp %}<i class="bi bi-whatsapp" title="WhatsApp"></i> {% endif %}
+          </td>
+          <td>{% if r.enabled %}<span class="badge-soft-success">Enabled</span>{% else %}<span class="badge-soft-warning">Disabled</span>{% endif %}</td>
+        </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

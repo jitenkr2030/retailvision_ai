@@ -1,0 +1,125 @@
+{% extends 'app_base.html' %}
+{% load humanize static %}
+
+{% block topbar_title %}Movement & Behaviour — {{ store.name }}{% endblock %}
+
+{% block body %}
+<div class="row mb-3">
+  <div class="col">
+    <h4 style="font-weight: 700; margin: 0;"><i class="bi bi-signpost-2" style="color: var(--accent);"></i> Customer Movement & Behaviour Analytics</h4>
+    <p class="text-muted-app" style="font-size: 13px; margin: 4px 0 0;">Movement paths, frequently / least visited areas, dwell time per zone, queue formation, congestion detection.</p>
+  </div>
+</div>
+
+<div class="grid-2">
+  <div class="panel">
+    <div class="panel-head">
+      <div>
+        <div class="panel-title">Zone visits (7 days)</div>
+        <div class="panel-sub">Total visits per zone, sorted by traffic</div>
+      </div>
+    </div>
+    <div class="chart-wrap tall"><canvas id="zoneChart"></canvas></div>
+  </div>
+
+  <div class="panel">
+    <div class="panel-head">
+      <div>
+        <div class="panel-title">Average dwell time per zone</div>
+        <div class="panel-sub">Seconds, 7-day average</div>
+      </div>
+    </div>
+    <div class="chart-wrap tall"><canvas id="dwellChart"></canvas></div>
+  </div>
+</div>
+
+<div class="grid-2">
+  <div class="panel">
+    <div class="panel-head"><div class="panel-title">Top visited zones</div></div>
+    {% for z in top_visited %}
+      <div class="reco-card">
+        <div class="reco-icon success"><i class="bi bi-arrow-up-circle"></i></div>
+        <div>
+          <div class="reco-title">{{ z.zone_name }}</div>
+          <div class="reco-text">{{ z.visits|intcomma }} visits · avg dwell {{ z.avg_dwell|floatformat:0 }}s</div>
+        </div>
+      </div>
+    {% endfor %}
+  </div>
+
+  <div class="panel">
+    <div class="panel-head"><div class="panel-title">Least visited zones</div></div>
+    {% for z in least_visited %}
+      <div class="reco-card">
+        <div class="reco-icon danger"><i class="bi bi-arrow-down-circle"></i></div>
+        <div>
+          <div class="reco-title">{{ z.zone_name }}</div>
+          <div class="reco-text">{{ z.visits|intcomma }} visits · avg dwell {{ z.avg_dwell|floatformat:0 }}s</div>
+        </div>
+      </div>
+    {% endfor %}
+  </div>
+</div>
+
+<div class="panel">
+  <div class="panel-head"><div class="panel-title">Recent movement events</div><div class="panel-sub">Last 50 anonymized zone transitions</div></div>
+  <table class="table-dark-app">
+    <thead><tr><th>Timestamp</th><th>Zone</th><th>Action</th></tr></thead>
+    <tbody>
+      {% for m in recent_moves %}
+        <tr>
+          <td class="num">{{ m.timestamp|date:"Y-m-d H:i:s" }}</td>
+          <td>{{ m.zone_id }}</td>
+          <td>{% if m.action == 'enter' %}<span class="badge-soft-success">Enter</span>{% else %}<span class="badge-soft-warning">Leave</span>{% endif %}</td>
+        </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+(function () {
+  const zoneLabels = {{ zone_labels|safe }};
+  const zoneVisits = {{ zone_visits|safe }};
+  const dwellAvg = {{ zone_dwell_avg|safe }};
+
+  const zctx = document.getElementById('zoneChart').getContext('2d');
+  new Chart(zctx, {
+    type: 'bar',
+    data: {
+      labels: zoneLabels,
+      datasets: [{
+        label: 'Visits', data: zoneVisits,
+        backgroundColor: 'rgba(34,211,238,0.7)',
+        borderRadius: 4,
+      }]
+    },
+    options: {
+      indexAxis: 'y', responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { display: false } },
+      scales: { x: { beginAtZero: true, grid: { color: 'rgba(255,255,255,0.04)' } }, y: { grid: { display: false } } }
+    }
+  });
+
+  const dctx = document.getElementById('dwellChart').getContext('2d');
+  new Chart(dctx, {
+    type: 'bar',
+    data: {
+      labels: zoneLabels,
+      datasets: [{
+        label: 'Avg dwell (s)', data: dwellAvg,
+        backgroundColor: 'rgba(168,85,247,0.7)',
+        borderRadius: 4,
+      }]
+    },
+    options: {
+      indexAxis: 'y', responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { display: false } },
+      scales: { x: { beginAtZero: true, grid: { color: 'rgba(255,255,255,0.04)' } }, y: { grid: { display: false } } }
+    }
+  });
+})();
+</script>
+{% endblock %}

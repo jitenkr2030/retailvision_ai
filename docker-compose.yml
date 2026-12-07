@@ -1,0 +1,47 @@
+# RetailVision AI — Production Docker Compose
+# Usage: docker compose up -d
+# Then visit http://localhost:3000
+
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: retailvision
+      POSTGRES_USER: retailvision
+      POSTGRES_PASSWORD: retailvision_secret_change_me
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U retailvision"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    volumes:
+      - redisdata:/data
+
+  web:
+    build: .
+    ports:
+      - "3000:3000"
+    environment:
+      DATABASE_URL: postgres://retailvision:retailvision_secret_change_me@db:5432/retailvision
+      REDIS_URL: redis://redis:6379/0
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_started
+    volumes:
+      - mediadata:/app/media
+    command: >
+      sh -c "python manage.py migrate &&
+             python manage.py seed_demo &&
+             gunicorn --bind 0.0.0.0:3000 --workers 3 config.wsgi:application"
+
+volumes:
+  pgdata:
+  redisdata:
+  mediadata:

@@ -1,0 +1,169 @@
+{% extends 'app_base.html' %}
+{% load humanize static %}
+
+{% block topbar_title %}Footfall Analytics — {{ store.name }}{% endblock %}
+
+{% block body %}
+<div class="row mb-3">
+  <div class="col">
+    <h4 style="font-weight: 700; margin: 0;"><i class="bi bi-people" style="color: var(--accent);"></i> Customer Footfall Analytics</h4>
+    <p class="text-muted-app" style="font-size: 13px; margin: 4px 0 0;">Total visitors per day, hourly footfall, entry/exit counting, new vs repeat, occupancy, peak hours, weekday vs weekend.</p>
+  </div>
+</div>
+
+<div class="kpi-grid">
+  <div class="kpi-card">
+    <div class="kpi-label"><i class="bi bi-calendar-month"></i> Total visitors (30d)</div>
+    <div class="kpi-value">{{ total_30d|intcomma }}</div>
+    <div class="kpi-sub">{{ daily|length }} days of data</div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-label"><i class="bi bi-clock"></i> Avg visit duration</div>
+    <div class="kpi-value">{{ avg_visit_30d|floatformat:1 }} <small style="font-size: 14px; color: var(--text-muted);">min</small></div>
+    <div class="kpi-sub">30-day average</div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-label"><i class="bi bi-graph-up"></i> Peak hour (avg)</div>
+    <div class="kpi-value">{{ peak_hour_30d|stringformat:"02d" }}:00</div>
+    <div class="kpi-sub">Busiest hour last 30 days</div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-label"><i class="bi bi-calendar-week"></i> Weekday avg</div>
+    <div class="kpi-value">{{ weekday_avg|intcomma }}</div>
+    <div class="kpi-sub">Weekend avg {{ weekend_avg|intcomma }}/day</div>
+  </div>
+</div>
+
+<div class="panel">
+  <div class="panel-head">
+    <div>
+      <div class="panel-title">Daily footfall (30 days)</div>
+      <div class="panel-sub">Total visitors, new vs repeat</div>
+    </div>
+  </div>
+  <div class="chart-wrap tall"><canvas id="dailyChart"></canvas></div>
+</div>
+
+<div class="grid-2">
+  <div class="panel">
+    <div class="panel-head">
+      <div>
+        <div class="panel-title">Average visitors by hour</div>
+        <div class="panel-sub">7-day average per opening hour</div>
+      </div>
+    </div>
+    <div class="chart-wrap"><canvas id="hourlyChart"></canvas></div>
+  </div>
+
+  <div class="panel">
+    <div class="panel-head">
+      <div>
+        <div class="panel-title">Weekday vs weekend</div>
+        <div class="panel-sub">Average daily visitors</div>
+      </div>
+    </div>
+    <div class="chart-wrap"><canvas id="dowChart"></canvas></div>
+  </div>
+</div>
+
+<div class="panel">
+  <div class="panel-head">
+    <div>
+      <div class="panel-title">Recent entry / exit events</div>
+      <div class="panel-sub">Last 30 anonymized events (sample of raw feed)</div>
+    </div>
+  </div>
+  <table class="table-dark-app">
+    <thead>
+      <tr><th>Timestamp</th><th>Direction</th><th>Visitor token</th><th>Staff</th></tr>
+    </thead>
+    <tbody>
+      {% for e in recent_events %}
+      <tr>
+        <td class="num">{{ e.timestamp|date:"Y-m-d H:i:s" }}</td>
+        <td>
+          {% if e.direction == 'entry' %}<span class="badge-soft-success">Entry</span>{% else %}<span class="badge-soft-warning">Exit</span>{% endif %}
+        </td>
+        <td class="num">{{ e.visitor_token }}</td>
+        <td>{% if e.is_staff %}<span class="badge-soft-warning">Staff</span>{% else %}Visitor{% endif %}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+(function () {
+  const dailyLabels = {{ daily_labels|safe }};
+  const dailyNew = {{ daily_new|safe }};
+  const dailyRepeat = {{ daily_repeat|safe }};
+  const dctx = document.getElementById('dailyChart').getContext('2d');
+  new Chart(dctx, {
+    type: 'bar',
+    data: {
+      labels: dailyLabels,
+      datasets: [
+        { label: 'New visitors', data: dailyNew, backgroundColor: 'rgba(34,211,238,0.75)', borderRadius: 3, stack: 'a' },
+        { label: 'Repeat visitors', data: dailyRepeat, backgroundColor: 'rgba(168,85,247,0.65)', borderRadius: 3, stack: 'a' },
+      ]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { labels: { boxWidth: 10 } } },
+      scales: {
+        x: { stacked: true, grid: { display: false } },
+        y: { stacked: true, beginAtZero: true, grid: { color: 'rgba(255,255,255,0.04)' } }
+      }
+    }
+  });
+
+  const hourlyLabels = {{ hourly_labels|safe }};
+  const hourlyVisitors = {{ hourly_visitors|safe }};
+  const hctx = document.getElementById('hourlyChart').getContext('2d');
+  const grad = hctx.createLinearGradient(0, 0, 0, 260);
+  grad.addColorStop(0, 'rgba(34,211,238,0.9)');
+  grad.addColorStop(1, 'rgba(34,211,238,0.1)');
+  new Chart(hctx, {
+    type: 'line',
+    data: {
+      labels: hourlyLabels,
+      datasets: [{
+        label: 'Avg visitors',
+        data: hourlyVisitors,
+        borderColor: 'rgba(34,211,238,1)',
+        backgroundColor: grad,
+        fill: true, tension: 0.4, borderWidth: 2, pointRadius: 3,
+      }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { display: false } },
+      scales: {
+        y: { beginAtZero: true, grid: { color: 'rgba(255,255,255,0.04)' } },
+        x: { grid: { display: false } }
+      }
+    }
+  });
+
+  const dowCtx = document.getElementById('dowChart').getContext('2d');
+  new Chart(dowCtx, {
+    type: 'bar',
+    data: {
+      labels: ['Weekday avg', 'Weekend avg'],
+      datasets: [{
+        data: [{{ weekday_avg }}, {{ weekend_avg }}],
+        backgroundColor: ['rgba(96,165,250,0.7)','rgba(251,191,36,0.7)'],
+        borderRadius: 5,
+      }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { display: false } },
+      scales: { y: { beginAtZero: true, grid: { color: 'rgba(255,255,255,0.04)' } }, x: { grid: { display: false } } }
+    }
+  });
+})();
+</script>
+{% endblock %}

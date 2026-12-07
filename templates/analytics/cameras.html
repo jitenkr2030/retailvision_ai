@@ -1,0 +1,75 @@
+{% extends 'app_base.html' %}
+{% load humanize static %}
+
+{% block topbar_title %}Cameras — {{ store.name }}{% endblock %}
+
+{% block body %}
+<div class="row mb-3">
+  <div class="col">
+    <h4 style="font-weight: 700; margin: 0;"><i class="bi bi-camera-video" style="color: var(--accent);"></i> Camera Management</h4>
+    <p class="text-muted-app" style="font-size: 13px; margin: 4px 0 0;">CCTV / IP cameras connected via RTSP / ONVIF. Processed on-premise by the AI edge device.</p>
+  </div>
+  <div class="col-auto">
+    <span class="badge-soft-success"><i class="bi bi-cctv"></i> {{ online }} online</span>
+    {% if offline %}<span class="badge-soft-danger" style="margin-left: 8px;"><i class="bi bi-exclamation-circle"></i> {{ offline }} offline</span>{% endif %}
+    {% if maintenance %}<span class="badge-soft-warning" style="margin-left: 8px;"><i class="bi bi-tools"></i> {{ maintenance }} maintenance</span>{% endif %}
+  </div>
+</div>
+
+<div class="panel">
+  <div class="panel-head"><div class="panel-title">Connected cameras</div></div>
+  <table class="table-dark-app">
+    <thead>
+      <tr><th>Camera</th><th>Location</th><th>Resolution</th><th>FPS</th><th>Status</th><th>Last heartbeat</th><th>RTSP URL</th><th></th></tr>
+    </thead>
+    <tbody>
+      {% for c in cameras %}
+        <tr>
+          <td><strong>{{ c.name }}</strong></td>
+          <td>{{ c.location }}</td>
+          <td class="num">{{ c.resolution }}</td>
+          <td class="num">{{ c.fps }}</td>
+          <td>
+            {% if c.status == 'online' %}<span class="badge-soft-success">● Online</span>
+            {% elif c.status == 'offline' %}<span class="badge-soft-danger">● Offline</span>
+            {% else %}<span class="badge-soft-warning">● Maintenance</span>{% endif %}
+          </td>
+          <td class="num">{{ c.last_heartbeat|timesince }} ago</td>
+          <td class="num" style="font-size: 11px;">{{ c.rtsp_url }}</td>
+          <td><a href="{% url 'edge:live_camera' c.id %}" class="btn-primary-grad" style="padding: 4px 10px; font-size: 11px;"><i class="bi bi-play-circle"></i> Live view</a></td>
+        </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+<div class="panel">
+  <div class="panel-head">
+    <div>
+      <div class="panel-title"><i class="bi bi-hdd-network"></i> Edge device integration</div>
+      <div class="panel-sub">How cameras connect to the AI engine</div>
+    </div>
+  </div>
+  <div class="reco-card">
+    <div class="reco-icon"><i class="bi bi-camera-reels"></i></div>
+    <div>
+      <div class="reco-title">RTSP / ONVIF connection</div>
+      <div class="reco-text">Each camera exposes an RTSP stream consumed by the on-premise AI edge device. The edge device never sends raw video upstream — only anonymized, aggregated events.</div>
+    </div>
+  </div>
+  <div class="reco-card">
+    <div class="reco-icon"><i class="bi bi-cpu"></i></div>
+    <div>
+      <div class="reco-title">Edge AI processing</div>
+      <div class="reco-text">YOLO object detection + ByteTrack / BoT-SORT multi-object tracking runs locally. Detected persons are counted and tracked, never identified.</div>
+    </div>
+  </div>
+  <div class="reco-card">
+    <div class="reco-icon success"><i class="bi bi-cloud-arrow-up"></i></div>
+    <div>
+      <div class="reco-title">Cloud sync</div>
+      <div class="reco-text">Aggregated metrics (footfall counts, dwell times, zone transitions, queue estimates) are pushed to the cloud under the organization's API key every few minutes.</div>
+    </div>
+  </div>
+</div>
+{% endblock %}

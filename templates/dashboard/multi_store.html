@@ -1,0 +1,93 @@
+{% extends 'app_base.html' %}
+{% load static humanize %}
+
+{% block topbar_title %}Multi-Store Comparison{% endblock %}
+
+{% block body %}
+<div class="row mb-3">
+  <div class="col">
+    <h4 style="font-weight: 700; margin: 0;"><i class="bi bi-diagram-3" style="color: var(--accent);"></i> Multi-Store Comparison</h4>
+    <p class="text-muted-app" style="font-size: 13px; margin: 4px 0 0;">Cross-store comparison across all stores in <strong>{{ org.name }}</strong>. <strong>New module — suggested enhancement.</strong></p>
+  </div>
+</div>
+
+{% if stores|length > 1 %}
+<div class="panel">
+  <div class="panel-head">
+    <div><div class="panel-title">7-day performance by store</div><div class="panel-sub">Visitors, revenue, conversion, avg visit duration</div></div>
+  </div>
+  <table class="table-dark-app">
+    <thead><tr><th>Store</th><th>Code</th><th>City</th><th class="text-right">Visitors (7d)</th><th class="text-right">Txns (7d)</th><th class="text-right">Revenue (7d)</th><th class="text-right">Conv %</th><th class="text-right">Avg visit (min)</th></tr></thead>
+    <tbody>
+      {% for r in rows %}
+      <tr>
+        <td><strong>{{ r.store.name }}</strong></td>
+        <td class="num">{{ r.store.code }}</td>
+        <td>{{ r.store.city }}</td>
+        <td class="num text-right">{{ r.visitors_7d|intcomma }}</td>
+        <td class="num text-right">{{ r.txns_7d|intcomma }}</td>
+        <td class="num text-right">₹{{ r.revenue_7d|intcomma }}</td>
+        <td class="num text-right">{{ r.conversion_7d }}%</td>
+        <td class="num text-right">{{ r.avg_visit_min }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+<div class="grid-2">
+  <div class="panel">
+    <div class="panel-head"><div class="panel-title">Visitors by store (7d)</div></div>
+    <div class="chart-wrap"><canvas id="visitorsChart"></canvas></div>
+  </div>
+  <div class="panel">
+    <div class="panel-head"><div class="panel-title">Revenue by store (7d)</div></div>
+    <div class="chart-wrap"><canvas id="revenueChart"></canvas></div>
+  </div>
+</div>
+
+<div class="panel">
+  <div class="panel-head"><div class="panel-title">Conversion rate by store</div></div>
+  <div class="chart-wrap short"><canvas id="convChart"></canvas></div>
+</div>
+{% else %}
+<div class="panel">
+  <div class="empty-state">
+    <i class="bi bi-shop" style="font-size: 42px;"></i>
+    <h4 style="margin-top: 16px;">Only one store in your organization</h4>
+    <p>Multi-store comparison unlocks when you add additional stores. Add them via Django admin → Stores → Add.</p>
+  </div>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block extra_js %}
+{% if stores|length > 1 %}
+<script>
+(function () {
+  const labels = {{ labels|safe }};
+  const visitors = {{ visitors_series|safe }};
+  const revenue = {{ revenue_series|safe }};
+  const conv = {{ conversion_series|safe }};
+
+  new Chart(document.getElementById('visitorsChart').getContext('2d'), {
+    type: 'bar',
+    data: { labels, datasets: [{ label: 'Visitors', data: visitors, backgroundColor: 'rgba(34,211,238,0.7)', borderRadius: 5 }] },
+    options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, grid: { color: 'rgba(255,255,255,0.04)' } }, x: { grid: { display: false } } } }
+  });
+
+  new Chart(document.getElementById('revenueChart').getContext('2d'), {
+    type: 'bar',
+    data: { labels, datasets: [{ label: 'Revenue ₹', data: revenue, backgroundColor: 'rgba(168,85,247,0.7)', borderRadius: 5 }] },
+    options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, grid: { color: 'rgba(255,255,255,0.04)' } }, x: { grid: { display: false } } } }
+  });
+
+  new Chart(document.getElementById('convChart').getContext('2d'), {
+    type: 'bar',
+    data: { labels, datasets: [{ label: 'Conversion %', data: conv, backgroundColor: 'rgba(52,211,153,0.7)', borderRadius: 5 }] },
+    options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, grid: { color: 'rgba(255,255,255,0.04)' }, ticks: { callback: v => v + '%' } }, x: { grid: { display: false } } } }
+  });
+})();
+</script>
+{% endif %}
+{% endblock %}

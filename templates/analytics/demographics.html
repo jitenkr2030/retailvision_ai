@@ -1,0 +1,95 @@
+{% extends 'app_base.html' %}
+{% load humanize static %}
+
+{% block topbar_title %}Customer Demographics — {{ store.name }}{% endblock %}
+
+{% block body %}
+<div class="row mb-3">
+  <div class="col">
+    <h4 style="font-weight: 700; margin: 0;"><i class="bi bi-person-lines-fill" style="color: var(--accent);"></i> Customer Demographic Analytics</h4>
+    <p class="text-muted-app" style="font-size: 13px; margin: 4px 0 0;">Aggregate customer traffic patterns and broad, optional age-band estimates. No facial recognition, identity matching or emotion detection.</p>
+  </div>
+</div>
+
+<div class="note-box"><i class="bi bi-shield-lock"></i> {{ note }}</div>
+
+<div class="kpi-grid">
+  <div class="kpi-card">
+    <div class="kpi-label"><i class="bi bi-person"></i> 18-25 (young)</div>
+    <div class="kpi-value">{{ totals.young|intcomma }}</div>
+    <div class="kpi-sub">{{ pct.young }}% of total</div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-label"><i class="bi bi-person"></i> 26-45 (adult)</div>
+    <div class="kpi-value">{{ totals.adult|intcomma }}</div>
+    <div class="kpi-sub">{{ pct.adult }}% of total</div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-label"><i class="bi bi-person"></i> 46+ (senior)</div>
+    <div class="kpi-value">{{ totals.senior|intcomma }}</div>
+    <div class="kpi-sub">{{ pct.senior }}% of total</div>
+  </div>
+</div>
+
+<div class="grid-2">
+  <div class="panel">
+    <div class="panel-head">
+      <div><div class="panel-title">Age band distribution</div><div class="panel-sub">30-day totals</div></div>
+    </div>
+    <div class="chart-wrap"><canvas id="distChart"></canvas></div>
+  </div>
+
+  <div class="panel">
+    <div class="panel-head">
+      <div><div class="panel-title">Daily age band trends</div><div class="panel-sub">Stacked visitors per day</div></div>
+    </div>
+    <div class="chart-wrap"><canvas id="trendChart"></canvas></div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+(function () {
+  const distCtx = document.getElementById('distChart').getContext('2d');
+  new Chart(distCtx, {
+    type: 'doughnut',
+    data: {
+      labels: ['18-25 Young', '26-45 Adult', '46+ Senior'],
+      datasets: [{
+        data: [{{ totals.young }}, {{ totals.adult }}, {{ totals.senior }}],
+        backgroundColor: ['rgba(34,211,238,0.8)','rgba(168,85,247,0.8)','rgba(251,191,36,0.8)'],
+        borderColor: 'rgba(0,0,0,0)', borderWidth: 2,
+      }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { position: 'right', labels: { boxWidth: 10 } }, tooltip: { callbacks: { label: ctx => ` ${ctx.label}: ${ctx.parsed.toLocaleString('en-IN')}` } } },
+      cutout: '60%'
+    }
+  });
+
+  const trendLabels = {{ labels|safe }};
+  const tctx = document.getElementById('trendChart').getContext('2d');
+  new Chart(tctx, {
+    type: 'bar',
+    data: {
+      labels: trendLabels,
+      datasets: [
+        { label: 'Young (18-25)', data: {{ young|safe }}, backgroundColor: 'rgba(34,211,238,0.7)', stack: 'a', borderRadius: 2 },
+        { label: 'Adult (26-45)', data: {{ adult|safe }}, backgroundColor: 'rgba(168,85,247,0.7)', stack: 'a', borderRadius: 2 },
+        { label: 'Senior (46+)', data: {{ senior|safe }}, backgroundColor: 'rgba(251,191,36,0.7)', stack: 'a', borderRadius: 2 },
+      ]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { labels: { boxWidth: 10 } } },
+      scales: {
+        x: { stacked: true, grid: { display: false }, ticks: { maxRotation: 45, minRotation: 45 } },
+        y: { stacked: true, beginAtZero: true, grid: { color: 'rgba(255,255,255,0.04)' } }
+      }
+    }
+  });
+})();
+</script>
+{% endblock %}

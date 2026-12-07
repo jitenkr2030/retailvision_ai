@@ -1,0 +1,140 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block body_class %}app-body{% endblock %}
+
+{% block content %}
+<div class="app-shell">
+  <!-- Sidebar -->
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-brand">
+      <div class="brand-logo"><i class="bi bi-cctv"></i></div>
+      <div class="brand-text">
+        <div class="brand-name">RetailVision</div>
+        <div class="brand-tag">AI Intelligence</div>
+      </div>
+    </div>
+
+    <div class="sidebar-section">
+      <div class="sidebar-label">Store</div>
+      <div class="dropdown">
+        <button class="btn btn-store dropdown-toggle" type="button" id="storeMenu" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
+          <i class="bi bi-shop"></i>
+          <span>{{ store.name|truncatechars:22 }}</span>
+        </button>
+        <div class="dropdown-menu dropdown-store" aria-labelledby="storeMenu">
+          {% for s in stores %}
+            <a class="dropdown-item {% if s.id == store.id %}active{% endif %}" href="{% url 'store_switch' s.id %}">{{ s.name }} <small>{{ s.code }}</small></a>
+          {% endfor %}
+          {% if stores|length == 0 %}
+            <span class="dropdown-item-text text-muted">No stores yet</span>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+
+    <nav class="sidebar-nav">
+      <div class="sidebar-label">Overview</div>
+      <a href="{% url 'dashboard:home' %}" class="nav-link {% if module == 'dashboard' or request.resolver_match.url_name == 'home' %}active{% endif %}">
+        <i class="bi bi-grid-1x2"></i> Dashboard
+      </a>
+      <a href="{% url 'forecast:forecast' %}" class="nav-link {% if module == 'forecast' %}active{% endif %}">
+        <i class="bi bi-graph-up-arrow"></i> Predictive Forecast <span class="badge-soft-success" style="margin-left: 4px; font-size: 9px; padding: 2px 6px;">NEW</span>
+      </a>
+      <a href="{% url 'dashboard:multi_store' %}" class="nav-link {% if module == 'multi_store' %}active{% endif %}">
+        <i class="bi bi-diagram-3"></i> Multi-Store Compare <span class="badge-soft-success" style="margin-left: 4px; font-size: 9px; padding: 2px 6px;">NEW</span>
+      </a>
+      <a href="{% url 'assistant:chat' %}" class="nav-link {% if module == 'assistant' %}active{% endif %}">
+        <i class="bi bi-robot"></i> AI Assistant
+      </a>
+
+      <div class="sidebar-label">Analytics</div>
+      <a href="{% url 'analytics:footfall' %}" class="nav-link {% if module == 'footfall' %}active{% endif %}">
+        <i class="bi bi-people"></i> Footfall
+      </a>
+      <a href="{% url 'analytics:movement' %}" class="nav-link {% if module == 'movement' %}active{% endif %}">
+        <i class="bi bi-signpost-2"></i> Movement & Behaviour
+      </a>
+      <a href="{% url 'analytics:heatmap' %}" class="nav-link {% if module == 'heatmap' %}active{% endif %}">
+        <i class="bi bi-fire"></i> Store Heatmaps
+      </a>
+      <a href="{% url 'analytics:shelf' %}" class="nav-link {% if module == 'shelf' %}active{% endif %}">
+        <i class="bi bi-bag-check"></i> Shelf & Product
+      </a>
+      <a href="{% url 'analytics:conversion' %}" class="nav-link {% if module == 'conversion' %}active{% endif %}">
+        <i class="bi bi-graph-up-arrow"></i> Conversion
+      </a>
+      <a href="{% url 'analytics:queue' %}" class="nav-link {% if module == 'queue' %}active{% endif %}">
+        <i class="bi bi-list-ol"></i> Queue & Checkout
+      </a>
+      <a href="{% url 'analytics:staff' %}" class="nav-link {% if module == 'staff' %}active{% endif %}">
+        <i class="bi bi-person-badge"></i> Staff & Operations
+      </a>
+      <a href="{% url 'analytics:demographics' %}" class="nav-link {% if module == 'demographics' %}active{% endif %}">
+        <i class="bi bi-person-lines-fill"></i> Demographics
+      </a>
+      <a href="{% url 'edge:journeys' %}" class="nav-link {% if module == 'journeys' %}active{% endif %}">
+        <i class="bi bi-signpost-2-fill"></i> Customer Journeys <span class="badge-soft-success" style="margin-left: 4px; font-size: 9px; padding: 2px 6px;">NEW</span>
+      </a>
+
+      <div class="sidebar-label">Operations</div>
+      <a href="{% url 'analytics:cameras' %}" class="nav-link {% if module == 'cameras' %}active{% endif %}">
+        <i class="bi bi-camera-video"></i> Cameras
+      </a>
+      <a href="{% url 'edge:edge_devices' %}" class="nav-link {% if module == 'devices' %}active{% endif %}">
+        <i class="bi bi-hdd-network"></i> Edge Devices <span class="badge-soft-success" style="margin-left: 4px; font-size: 9px; padding: 2px 6px;">NEW</span>
+      </a>
+      <a href="{% url 'alerts:list' %}" class="nav-link {% if module == 'alerts' %}active{% endif %}">
+        <i class="bi bi-bell"></i> Alerts
+      </a>
+      <a href="{% url 'edge:webhooks' %}" class="nav-link {% if module == 'webhooks' %}active{% endif %}">
+        <i class="bi bi-webhook"></i> Webhooks <span class="badge-soft-success" style="margin-left: 4px; font-size: 9px; padding: 2px 6px;">NEW</span>
+      </a>
+      <a href="{% url 'dashboard:reports' %}" class="nav-link {% if module == 'reports' %}active{% endif %}">
+        <i class="bi bi-file-earmark-spreadsheet"></i> Reports & Export <span class="badge-soft-success" style="margin-left: 4px; font-size: 9px; padding: 2px 6px;">NEW</span>
+      </a>
+    </nav>
+
+    <div class="sidebar-footer">
+      <div class="plan-card">
+        <div class="plan-name">{{ current_tenant.subscription_plan.name|default:"Trial" }}</div>
+        <div class="plan-meta">{{ current_tenant.name|default:"Demo Tenant" }}</div>
+      </div>
+      <div class="user-card">
+        <div class="user-avatar">{{ request.user.username|slice:":1"|upper }}</div>
+        <div class="user-meta">
+          <div class="user-name">{{ request.user.username }}</div>
+          <div class="user-role">{{ request.user.role }}</div>
+        </div>
+        <a href="{% url 'logout' %}" class="user-logout" title="Sign out"><i class="bi bi-box-arrow-right"></i></a>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Main -->
+  <main class="main-area">
+    <header class="topbar">
+      <button class="btn-icon sidebar-toggle" id="sidebarToggle"><i class="bi bi-list"></i></button>
+      <div class="topbar-title">{% block topbar_title %}{{ store.name }}{% endblock %}</div>
+      <div class="topbar-actions">
+        <span class="badge badge-soft-success">
+          <i class="bi bi-cctv"></i> {{ cameras_online }}/{{ cameras_total }} cams online
+        </span>
+        <a href="{% url 'alerts:list' %}" class="btn-icon" title="Alerts">
+          <i class="bi bi-bell"></i>
+        </a>
+      </div>
+    </header>
+
+    <div class="content-area">
+      {% if messages %}
+        {% for m in messages %}
+          <div class="alert alert-{{ m.tags|default:'info' }} mb-3">{{ m }}</div>
+        {% endfor %}
+      {% endif %}
+
+      {% block body %}{% endblock %}
+    </div>
+  </main>
+</div>
+{% endblock %}

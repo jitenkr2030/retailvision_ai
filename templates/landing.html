@@ -1,0 +1,157 @@
+{% extends 'base.html' %}
+{% load static humanize %}
+
+{% block body_class %}landing-body{% endblock %}
+
+{% block content %}
+<nav class="landing-nav">
+  <div class="landing-brand">
+    <div class="brand-logo"><i class="bi bi-cctv"></i></div>
+    <div>
+      <div class="brand-name">RetailVision <span style="color:var(--accent)">AI</span></div>
+      <div class="brand-tag" style="color:var(--text-muted); font-size: 11px;">Retail Intelligence Platform</div>
+    </div>
+  </div>
+  <div class="landing-nav-links">
+    <a href="#features">Features</a>
+    <a href="#architecture">Architecture</a>
+    <a href="#pricing">Pricing</a>
+    <a href="{% url 'login' %}" class="btn-ghost">Sign in</a>
+    <a href="{% url 'signup' %}" class="btn-primary-grad">Start free trial</a>
+  </div>
+</nav>
+
+<section class="hero">
+  <h1>Turn your CCTV into <br><span class="grad">Google Analytics for retail</span></h1>
+  <p class="lead">
+    RetailVision AI connects to your existing CCTV / IP cameras, processes video through
+    AI computer vision on a secure on-premise edge device, and surfaces actionable
+    retail intelligence — footfall, movement, heatmaps, conversion, queue and shelf
+    engagement — on a single SaaS dashboard.
+  </p>
+  <div class="hero-cta">
+    <a href="{% url 'signup' %}" class="btn-primary-grad"><i class="bi bi-lightning-charge"></i> Start free trial</a>
+    <a href="{% url 'login' %}" class="btn-ghost">View live demo (demo / demo1234)</a>
+  </div>
+
+  <div class="hero-stats">
+    <div class="hero-stat"><div class="num">15</div><div class="label">Analytics modules</div></div>
+    <div class="hero-stat"><div class="num">10+</div><div class="label">Industry verticals</div></div>
+    <div class="hero-stat"><div class="num">∞</div><div class="label">Stores supported</div></div>
+    <div class="hero-stat"><div class="num">~99%</div><div class="label">Anonymized events</div></div>
+  </div>
+</section>
+
+<section class="section" id="features">
+  <h2>One platform, every retail signal</h2>
+  <p class="sub">From a single entrance camera to a full multi-store retail chain, RetailVision AI turns passive footage into structured business intelligence across ten analytics modules.</p>
+
+  <div class="feature-grid">
+    <div class="feature-card">
+      <div class="feature-icon"><i class="bi bi-people"></i></div>
+      <div class="feature-title">Footfall Analytics</div>
+      <div class="feature-text">Total visitors, hourly / daily footfall, new vs repeat, peak hours, weekday vs weekend, occupancy.</div>
+    </div>
+    <div class="feature-card">
+      <div class="feature-icon"><i class="bi bi-signpost-2"></i></div>
+      <div class="feature-title">Movement & Behaviour</div>
+      <div class="feature-text">Customer paths, frequently / least visited areas, dwell time per zone, queue formation, congestion detection.</div>
+    </div>
+    <div class="feature-card">
+      <div class="feature-icon"><i class="bi bi-fire"></i></div>
+      <div class="feature-title">AI Store Heatmaps</div>
+      <div class="feature-text">Visual heatmaps of high-traffic areas, dead zones, shelf engagement, promo display performance.</div>
+    </div>
+    <div class="feature-card">
+      <div class="feature-icon"><i class="bi bi-bag-check"></i></div>
+      <div class="feature-title">Shelf & Product Intelligence</div>
+      <div class="feature-text">Shelf approaches, dwell, pick / return events, empty-shelf detection, promo interaction.</div>
+    </div>
+    <div class="feature-card">
+      <div class="feature-icon"><i class="bi bi-graph-up-arrow"></i></div>
+      <div class="feature-title">Conversion Intelligence</div>
+      <div class="feature-text">Links footfall to POS billing — transactions, conversion rate, AOV, hourly conversion, category sales.</div>
+    </div>
+    <div class="feature-card">
+      <div class="feature-icon"><i class="bi bi-list-ol"></i></div>
+      <div class="feature-title">Queue & Checkout</div>
+      <div class="feature-text">Queue length, wait estimation, counter utilization, abandonment, peak checkout periods.</div>
+    </div>
+    <div class="feature-card">
+      <div class="feature-icon"><i class="bi bi-person-badge"></i></div>
+      <div class="feature-title">Staff & Operations</div>
+      <div class="feature-text">Coverage in service zones, waiting time, queue management. No individual productivity scoring.</div>
+    </div>
+    <div class="feature-card">
+      <div class="feature-icon"><i class="bi bi-person-lines-fill"></i></div>
+      <div class="feature-title">Demographics (privacy-safe)</div>
+      <div class="feature-text">Aggregate age-band estimates only. No facial recognition, no identity matching, no emotion detection.</div>
+    </div>
+    <div class="feature-card">
+      <div class="feature-icon"><i class="bi bi-robot"></i></div>
+      <div class="feature-title">AI BI Assistant</div>
+      <div class="feature-text">Ask questions in plain English — “why is conversion low?”, “busiest hours?” — grounded in your real data.</div>
+    </div>
+    <div class="feature-card">
+      <div class="feature-icon"><i class="bi bi-bell"></i></div>
+      <div class="feature-title">Smart Alerts</div>
+      <div class="feature-text">Footfall spikes, queue congestion, low engagement, occupancy, camera offline — via dashboard, email, WhatsApp.</div>
+    </div>
+  </div>
+</section>
+
+<section class="section" id="architecture" style="background: var(--bg-panel); border-top: 1px solid var(--border); border-bottom: 1px solid var(--border);">
+  <h2>Edge + Cloud architecture</h2>
+  <p class="sub">Don't stream every camera frame to the cloud. Process video locally on an AI edge device inside each shop; send only anonymized, aggregated events upstream. Lower bandwidth, lower GPU cost, lower privacy risk.</p>
+
+  <div class="architecture">
+    <div class="arch-card">
+      <h4><i class="bi bi-hdd-network"></i> On-premise AI edge device</h4>
+      <ul>
+        <li>Connects to existing IP cameras (RTSP / ONVIF)</li>
+        <li>Runs YOLO + ByteTrack / BoT-SORT locally</li>
+        <li>Extracts anonymized events and aggregates</li>
+        <li>Sends only metrics to the cloud</li>
+      </ul>
+    </div>
+    <div class="arch-arrow"><i class="bi bi-arrow-right"></i></div>
+    <div class="arch-card">
+      <h4><i class="bi bi-cloud-arrow-up"></i> Cloud SaaS platform</h4>
+      <ul>
+        <li>Django API receives analytics under API key</li>
+        <li>PostgreSQL stores events and metrics</li>
+        <li>AI assistant + rules engine generate insights</li>
+        <li>Dashboard delivers business intelligence</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section class="section" id="pricing">
+  <h2>Simple SaaS pricing</h2>
+  <p class="sub">Monthly subscription per store, priced by camera count. India-market proposed starting prices — installation, hardware and POS integration billed separately.</p>
+
+  <div class="pricing-grid">
+    {% for plan in plans %}
+    <div class="price-card {% if plan.is_popular %}popular{% endif %}">
+      <div class="price-name">{{ plan.name }}</div>
+      <div class="price-cameras">{{ plan.camera_min }}–{{ plan.camera_max }} cameras · up to {{ plan.max_stores }} store{{ plan.max_stores|pluralize }}</div>
+      <div class="price-value">
+        {% if plan.price_inr_monthly == 0 %}Custom{% else %}₹{{ plan.price_inr_monthly|intcomma }}<small>/month</small>{% endif %}
+      </div>
+      <ul class="price-features">
+        {% for f in plan.feature_list %}
+          <li><i class="bi bi-check-circle"></i> {{ f }}</li>
+        {% endfor %}
+      </ul>
+      <a href="{% url 'signup' %}?plan={{ plan.slug }}" class="btn-primary-grad" style="display:block; text-align:center;">Choose {{ plan.name }}</a>
+    </div>
+    {% endfor %}
+  </div>
+</section>
+
+<footer class="section" style="border-top: 1px solid var(--border-soft); text-align:center; color: var(--text-muted); font-size: 13px;">
+  RetailVision AI — AI-Powered Retail Customer Intelligence Using CCTV. Demo SaaS built with Django + DRF + Chart.js.
+  <br>Production stack: Django · PostgreSQL · OpenCV/YOLO · Celery/Redis · Docker · RTSP/ONVIF.
+</footer>
+{% endblock %}

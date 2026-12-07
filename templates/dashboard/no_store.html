@@ -1,0 +1,10 @@
+{% extends 'app_base.html' %}
+{% block topbar_title %}No store configured{% endblock %}
+{% block body %}
+<div class="empty-state" style="padding: 120px 20px;">
+  <i class="bi bi-shop" style="font-size: 48px; color: var(--text-muted);"></i>
+  <h4 style="margin-top: 16px;">No store configured yet</h4>
+  <p style="color: var(--text-muted);">Your organization doesn't have any active stores. Add one from the admin to start seeing analytics.</p>
+  <a href="/admin/" class="btn-primary-grad" style="margin-top: 16px; display: inline-block;">Open admin</a>
+</div>
+{% endblock %}

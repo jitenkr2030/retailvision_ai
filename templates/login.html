@@ -1,0 +1,51 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block body_class %}landing-body{% endblock %}
+
+{% block content %}
+<div class="auth-wrap">
+  <div class="auth-aside">
+    <div class="landing-brand" style="margin-bottom: 30px;">
+      <div class="brand-logo"><i class="bi bi-cctv"></i></div>
+      <div>
+        <div class="brand-name">RetailVision <span style="color:var(--accent)">AI</span></div>
+        <div class="brand-tag" style="color:var(--text-muted); font-size: 11px;">Retail Intelligence Platform</div>
+      </div>
+    </div>
+    <h2>Welcome back.<br>Sign in to your store intelligence.</h2>
+    <p>Access your live dashboards, AI assistant recommendations and alert inbox.</p>
+    <div style="margin-top: 40px; padding: 16px; background: var(--bg-elevated); border-radius: 10px; border: 1px solid var(--border);">
+      <div style="font-size: 12px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.6px; margin-bottom: 6px;">Demo credentials</div>
+      <div class="mono" style="font-size: 14px;">Username: <strong style="color: var(--accent)">demo</strong></div>
+      <div class="mono" style="font-size: 14px;">Password: <strong style="color: var(--accent)">demo1234</strong></div>
+    </div>
+  </div>
+
+  <div class="auth-main">
+    <h3 style="margin-bottom: 6px;">Sign in</h3>
+    <p style="color: var(--text-muted); margin-bottom: 24px; font-size: 13px;">Use your RetailVision AI account.</p>
+
+    {% if error %}
+      <div class="alert alert-danger" style="background: rgba(248,113,113,0.1); border-color: rgba(248,113,113,0.3); color: var(--danger); font-size: 13px;">{{ error }}</div>
+    {% endif %}
+
+    <form method="post" class="auth-form">
+      {% csrf_token %}
+      <div class="form-group">
+        <label>Username or email</label>
+        <input type="text" name="username" value="demo" required autofocus>
+      </div>
+      <div class="form-group">
+        <label>Password</label>
+        <input type="password" name="password" value="demo1234" required>
+      </div>
+      <button type="submit" class="btn-primary-grad" style="width: 100%; padding: 12px; font-size: 14px;">Sign in</button>
+    </form>
+
+    <p style="margin-top: 20px; font-size: 13px; color: var(--text-muted); text-align: center;">
+      No account? <a href="{% url 'signup' %}">Start a free trial</a>
+    </p>
+  </div>
+</div>
+{% endblock %}

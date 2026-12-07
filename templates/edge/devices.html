@@ -1,0 +1,60 @@
+{% extends 'app_base.html' %}
+{% load static %}
+
+{% block topbar_title %}Edge Devices — {{ store.name }}{% endblock %}
+
+{% block body %}
+<div class="row mb-3">
+  <div class="col">
+    <h4 style="font-weight: 700; margin: 0;"><i class="bi bi-hdd-network" style="color: var(--accent);"></i> Edge Devices</h4>
+    <p class="text-muted-app" style="font-size: 13px; margin: 4px 0 0;">On-premise AI edge devices installed in this store. Each device runs the RetailVision AI edge client and pushes anonymized events to the cloud.</p>
+  </div>
+</div>
+
+<div class="panel">
+  <div class="panel-head"><div class="panel-title">Registered devices</div></div>
+  {% if devices %}
+  <table class="table-dark-app">
+    <thead><tr><th>Device</th><th>Device ID</th><th>Status</th><th>Firmware</th><th>Last heartbeat</th><th>FPS</th><th>Installed</th></tr></thead>
+    <tbody>
+      {% for d in devices %}
+      <tr>
+        <td><strong>{{ d.name }}</strong></td>
+        <td class="num">{{ d.device_id }}</td>
+        <td>{% if d.status == 'online' %}<span class="badge-soft-success">● Online</span>{% elif d.status == 'degraded' %}<span class="badge-soft-warning">● Degraded</span>{% else %}<span class="badge-soft-danger">● Offline</span>{% endif %}</td>
+        <td class="num">{{ d.firmware_version }}</td>
+        <td class="num">{% if d.last_heartbeat %}{{ d.last_heartbeat|timesince }} ago{% else %}—{% endif %}</td>
+        <td class="num">{{ d.last_metrics.fps|default:"—" }}</td>
+        <td class="num">{{ d.installed_at|date:"Y-m-d" }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+    <div class="empty-state"><i class="bi bi-hdd-network"></i><div>No edge devices registered yet. Run the edge client to register one — it'll appear here after the first heartbeat.</div></div>
+  {% endif %}
+</div>
+
+<div class="panel">
+  <div class="panel-head"><div class="panel-title">Run an edge device</div></div>
+  <p style="font-size: 13px; color: var(--text-secondary); margin-bottom: 12px;">Install the edge client on any machine with Python 3.9+ and OpenCV, then point it at this store:</p>
+  <pre style="background: #0b0e1a; padding: 14px; border-radius: 8px; font-family: 'JetBrains Mono', monospace; font-size: 12px; color: #97a3bd; overflow-x: auto;">
+pip install opencv-python numpy
+
+# Synthetic source (sandbox / testing):
+python -m edge_client \
+  --synthetic \
+  --api-url http://your-app.example.com \
+  --api-key {{ store.organization.api_key|default:"rv_demo_api_key_metromart_0001" }} \
+  --store-id {{ store.id }} \
+  --stream-port 8081
+
+# Real CCTV camera:
+python -m edge_client \
+  --rtsp rtsp://user:pass@192.168.1.10/stream \
+  --api-key {{ store.organization.api_key|default:"rv_demo_api_key_metromart_0001" }} \
+  --store-id {{ store.id }} \
+  --camera-id 1
+  </pre>
+</div>
+{% endblock %}

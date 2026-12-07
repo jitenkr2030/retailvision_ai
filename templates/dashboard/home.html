@@ -1,0 +1,306 @@
+{% extends 'app_base.html' %}
+{% load humanize static %}
+
+{% block topbar_title %}Dashboard — {{ store.name }}{% endblock %}
+
+{% block body %}
+<div class="row mb-3">
+  <div class="col">
+    <h4 style="font-weight: 700; margin: 0;">Live Analytics <small style="color: var(--text-muted); font-weight: 400; font-size: 13px;">{{ store.name }} · {{ store.city }}</small></h4>
+    <p class="text-muted-app" style="font-size: 13px; margin: 4px 0 0;">All figures are illustrative sample data for the demo organization. {{ kpi.today|date:"l, j F Y" }}.</p>
+  </div>
+  <div class="col-auto">
+    <a href="{% url 'assistant:chat' %}" class="btn-primary-grad"><i class="bi bi-robot"></i> Ask AI Assistant</a>
+  </div>
+</div>
+
+<!-- KPI cards -->
+<div class="kpi-grid">
+  <div class="kpi-card">
+    <div class="kpi-label"><i class="bi bi-people"></i> Total visitors today</div>
+    <div class="kpi-value">{{ kpi.foot_today.total_visitors|default:0|intcomma }}</div>
+    <div class="kpi-sub">
+      {% if visitors_delta is not None %}
+        {% if visitors_delta >= 0 %}<span class="delta-up"><i class="bi bi-arrow-up-right"></i> +{{ visitors_delta }}%</span>{% else %}<span class="delta-down"><i class="bi bi-arrow-down-right"></i> {{ visitors_delta }}%</span>{% endif %}
+        vs yesterday
+      {% else %}
+        <span class="delta-flat">— no prior data</span>
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="kpi-card">
+    <div class="kpi-label"><i class="bi bi-receipt"></i> Transactions</div>
+    <div class="kpi-value">{{ kpi.conv_today.transactions|default:0|intcomma }}</div>
+    <div class="kpi-sub">
+      {% if txn_delta is not None %}
+        {% if txn_delta >= 0 %}<span class="delta-up"><i class="bi bi-arrow-up-right"></i> +{{ txn_delta }}%</span>{% else %}<span class="delta-down"><i class="bi bi-arrow-down-right"></i> {{ txn_delta }}%</span>{% endif %}
+        vs yesterday
+      {% else %}
+        <span class="delta-flat">— no prior data</span>
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="kpi-card">
+    <div class="kpi-label"><i class="bi bi-graph-up"></i> Conversion rate</div>
+    <div class="kpi-value">{{ kpi.conv_today.conversion_rate|default:0|floatformat:1 }}%</div>
+    <div class="kpi-sub">
+      {% if conversion_delta is not None %}
+        {% if conversion_delta >= 0 %}<span class="delta-up"><i class="bi bi-arrow-up-right"></i> +{{ conversion_delta }}%</span>{% else %}<span class="delta-down"><i class="bi bi-arrow-down-right"></i> {{ conversion_delta }}%</span>{% endif %}
+        vs yesterday · 7d avg {{ kpi.conv_7d_avg }}%
+      {% else %}
+        <span class="delta-flat">7d avg {{ kpi.conv_7d_avg }}%</span>
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="kpi-card">
+    <div class="kpi-label"><i class="bi bi-cash-stack"></i> Revenue today</div>
+    <div class="kpi-value">₹{{ kpi.conv_today.revenue|default:0|intcomma }}</div>
+    <div class="kpi-sub">
+      Avg bill ₹{{ kpi.conv_today.avg_bill_value|default:0|intcomma }} · 7d ₹{{ kpi.revenue_7d|intcomma }}
+    </div>
+  </div>
+
+  <div class="kpi-card">
+    <div class="kpi-label"><i class="bi bi-clock-history"></i> Avg visit duration</div>
+    <div class="kpi-value">{{ kpi.foot_today.avg_visit_minutes|default:0|floatformat:0 }} <small style="font-size: 14px; color: var(--text-muted);">min</small></div>
+    <div class="kpi-sub">
+      Peak hour {{ kpi.foot_today.peak_hour|default:0|stringformat:"02d" }}:00 · 7d visitors {{ kpi.visitors_7d|intcomma }}
+    </div>
+  </div>
+</div>
+
+<!-- Footfall by hour + Recommendations -->
+<div class="grid-2">
+  <div class="panel">
+    <div class="panel-head">
+      <div>
+        <div class="panel-title">Customer footfall by hour</div>
+        <div class="panel-sub">Today, visitors per hour</div>
+      </div>
+    </div>
+    <div class="chart-wrap"><canvas id="hourlyChart"></canvas></div>
+  </div>
+
+  <div class="panel">
+    <div class="panel-head">
+      <div>
+        <div class="panel-title"><i class="bi bi-stars" style="color: var(--accent);"></i> AI business recommendations</div>
+        <div class="panel-sub">Generated from your real analytics</div>
+      </div>
+    </div>
+    {% for r in recommendations %}
+      <div class="reco-card">
+        <div class="reco-icon {% if r.icon == 'alert' %}warn{% elif r.icon == 'trend-down' %}danger{% elif r.icon == 'check' %}success{% endif %}">
+          <i class="bi bi-{% if r.icon == 'clock' %}clock{% elif r.icon == 'alert' %}exclamation-triangle{% elif r.icon == 'trend' %}graph-up{% elif r.icon == 'map' %}geo-alt{% elif r.icon == 'trend-up' %}graph-up-arrow{% elif r.icon == 'trend-down' %}graph-down-arrow{% elif r.icon == 'check' %}check-circle{% else %}lightbulb{% endif %}"></i>
+        </div>
+        <div>
+          <div class="reco-title">{{ r.title }}</div>
+          <div class="reco-text">{{ r.text }}</div>
+        </div>
+      </div>
+    {% endfor %}
+  </div>
+</div>
+
+<!-- 14-day trend + Zones -->
+<div class="grid-2">
+  <div class="panel">
+    <div class="panel-head">
+      <div>
+        <div class="panel-title">14-day footfall & conversion trend</div>
+        <div class="panel-sub">Daily visitors vs conversion %</div>
+      </div>
+    </div>
+    <div class="chart-wrap"><canvas id="trendChart"></canvas></div>
+  </div>
+
+  <div class="panel">
+    <div class="panel-head">
+      <div>
+        <div class="panel-title">Top zones by visits (7 days)</div>
+        <div class="panel-sub">Where customers spend the most time</div>
+      </div>
+      <a href="{% url 'analytics:movement' %}" style="font-size: 12px;">View movement →</a>
+    </div>
+    <div class="chart-wrap"><canvas id="zoneChart"></canvas></div>
+  </div>
+</div>
+
+<!-- Category sales + Alerts -->
+<div class="grid-2">
+  <div class="panel">
+    <div class="panel-head">
+      <div>
+        <div class="panel-title">Top categories by revenue (7 days)</div>
+        <div class="panel-sub">Linked from POS integration</div>
+      </div>
+      <a href="{% url 'analytics:conversion' %}" style="font-size: 12px;">View conversion →</a>
+    </div>
+    <div class="chart-wrap short"><canvas id="catChart"></canvas></div>
+  </div>
+
+  <div class="panel">
+    <div class="panel-head">
+      <div>
+        <div class="panel-title"><i class="bi bi-bell" style="color: var(--warning);"></i> Recent alerts</div>
+        <div class="panel-sub">Last 5 events</div>
+      </div>
+      <a href="{% url 'alerts:list' %}" style="font-size: 12px;">View all →</a>
+    </div>
+    {% if alerts %}
+      {% for a in alerts %}
+        <div class="alert-row {{ a.severity }} {{ a.status }}">
+          <div class="alert-icon {{ a.severity }}"><i class="bi bi-{% if a.severity == 'critical' %}exclamation-octagon{% elif a.severity == 'warning' %}exclamation-triangle{% else %}info-circle{% endif %}"></i></div>
+          <div>
+            <div class="alert-title">{{ a.title }}</div>
+            <div class="alert-msg">{{ a.message }}</div>
+            <div class="alert-meta">{{ a.triggered_at|timesince }} ago · {{ a.store.code }}</div>
+          </div>
+          <div class="alert-actions">
+            <span class="badge badge-soft-{% if a.status == 'open' %}danger{% elif a.status == 'ack' %}warning{% else %}success{% endif %}">{{ a.status|upper }}</span>
+          </div>
+        </div>
+      {% endfor %}
+    {% else %}
+      <div class="empty-state"><i class="bi bi-bell-slash"></i><div>No active alerts.</div></div>
+    {% endif %}
+  </div>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+(function () {
+  const hourlyLabels = {{ hourly_labels|safe }};
+  const hourlyData = {{ hourly_data|safe }};
+
+  // Build hourly chart (gradient bars)
+  const hctx = document.getElementById('hourlyChart').getContext('2d');
+  const grad = hctx.createLinearGradient(0, 0, 0, 280);
+  grad.addColorStop(0, 'rgba(34,211,238,0.9)');
+  grad.addColorStop(1, 'rgba(34,211,238,0.15)');
+
+  new Chart(hctx, {
+    type: 'bar',
+    data: {
+      labels: hourlyLabels,
+      datasets: [{
+        label: 'Visitors',
+        data: hourlyData,
+        backgroundColor: grad,
+        borderRadius: 5,
+        borderSkipped: false,
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: { legend: { display: false } },
+      scales: {
+        y: { beginAtZero: true, grid: { color: 'rgba(255,255,255,0.04)' } },
+        x: { grid: { display: false } }
+      }
+    }
+  });
+
+  // Trend chart (line + bar combo)
+  const tctx = document.getElementById('trendChart').getContext('2d');
+  const trendLabels = {{ trend_labels|safe }};
+  const trendVisitors = {{ trend_visitors|safe }};
+  const trendConv = {{ trend_conv|safe }};
+
+  new Chart(tctx, {
+    type: 'bar',
+    data: {
+      labels: trendLabels,
+      datasets: [
+        {
+          type: 'bar',
+          label: 'Visitors',
+          data: trendVisitors,
+          backgroundColor: 'rgba(168,85,247,0.5)',
+          borderRadius: 4,
+          yAxisID: 'y',
+        },
+        {
+          type: 'line',
+          label: 'Conversion %',
+          data: trendConv,
+          borderColor: 'rgba(34,211,238,1)',
+          backgroundColor: 'rgba(34,211,238,0.1)',
+          tension: 0.35,
+          borderWidth: 2,
+          pointRadius: 3,
+          pointBackgroundColor: 'rgba(34,211,238,1)',
+          yAxisID: 'y1',
+          fill: false,
+        }
+      ]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: { legend: { labels: { boxWidth: 10 } } },
+      scales: {
+        y: { beginAtZero: true, position: 'left', grid: { color: 'rgba(255,255,255,0.04)' } },
+        y1: { position: 'right', grid: { display: false }, ticks: { callback: v => v + '%' } },
+        x: { grid: { display: false } }
+      }
+    }
+  });
+
+  // Zone chart (horizontal bars)
+  const zctx = document.getElementById('zoneChart').getContext('2d');
+  new Chart(zctx, {
+    type: 'bar',
+    data: {
+      labels: {{ zone_labels|safe }},
+      datasets: [{
+        label: 'Visits (7d)',
+        data: {{ zone_visits|safe }},
+        backgroundColor: ['rgba(34,211,238,0.7)','rgba(168,85,247,0.7)','rgba(52,211,153,0.7)','rgba(251,191,36,0.7)','rgba(96,165,250,0.7)','rgba(248,113,113,0.7)'],
+        borderRadius: 4,
+      }]
+    },
+    options: {
+      indexAxis: 'y',
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: { legend: { display: false } },
+      scales: {
+        x: { beginAtZero: true, grid: { color: 'rgba(255,255,255,0.04)' } },
+        y: { grid: { display: false } }
+      }
+    }
+  });
+
+  // Category chart (doughnut)
+  const cctx = document.getElementById('catChart').getContext('2d');
+  new Chart(cctx, {
+    type: 'doughnut',
+    data: {
+      labels: {{ cat_labels|safe }},
+      datasets: [{
+        data: {{ cat_revenue|safe }},
+        backgroundColor: ['rgba(34,211,238,0.8)','rgba(168,85,247,0.8)','rgba(52,211,153,0.8)','rgba(251,191,36,0.8)','rgba(96,165,250,0.8)'],
+        borderColor: 'rgba(0,0,0,0)',
+        borderWidth: 2,
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: {
+        legend: { position: 'right', labels: { boxWidth: 10, padding: 10 } },
+        tooltip: { callbacks: { label: ctx => ` ${ctx.label}: ₹${ctx.parsed.toLocaleString('en-IN')}` } }
+      },
+      cutout: '60%'
+    }
+  });
+})();
+</script>
+{% endblock %}

@@ -1,0 +1,103 @@
+{% extends 'app_base.html' %}
+{% load humanize static %}
+
+{% block topbar_title %}Staff & Operations — {{ store.name }}{% endblock %}
+
+{% block body %}
+<div class="row mb-3">
+  <div class="col">
+    <h4 style="font-weight: 700; margin: 0;"><i class="bi bi-person-badge" style="color: var(--accent);"></i> Staff Performance & Store Operations</h4>
+    <p class="text-muted-app" style="font-size: 13px; margin: 4px 0 0;">Staff presence in service zones, customer assistance availability, coverage by time, service waiting time.</p>
+  </div>
+</div>
+
+<div class="note-box"><i class="bi bi-shield-check"></i> {{ note }}</div>
+
+<div class="panel">
+  <div class="panel-head">
+    <div>
+      <div class="panel-title">Staff presence & service wait by hour</div>
+      <div class="panel-sub">7-day averages</div>
+    </div>
+  </div>
+  <div class="chart-wrap tall"><canvas id="staffChart"></canvas></div>
+</div>
+
+<div class="panel">
+  <div class="panel-head">
+    <div>
+      <div class="panel-title">Service-zone coverage by hour</div>
+      <div class="panel-sub">% of time service zone had at least 2 staff</div>
+    </div>
+  </div>
+  <div class="chart-wrap"><canvas id="coverageChart"></canvas></div>
+</div>
+
+<div class="panel">
+  <div class="panel-head"><div class="panel-title">Hourly detail</div></div>
+  <table class="table-dark-app">
+    <thead><tr><th>Hour</th><th class="text-right">Avg staff</th><th class="text-right">Avg service wait (s)</th><th class="text-right">Coverage %</th></tr></thead>
+    <tbody>
+      {% for r in by_hour %}
+        <tr>
+          <td class="num">{{ r.hour|stringformat:"02d" }}:00</td>
+          <td class="num text-right">{{ r.staff|floatformat:1 }}</td>
+          <td class="num text-right">{{ r.wait|floatformat:0 }}</td>
+          <td class="num text-right">{{ r.covered_pct|floatformat:1 }}%</td>
+        </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+(function () {
+  const labels = {{ labels|safe }};
+  const staffAvg = {{ staff_avg|safe }};
+  const waitAvg = {{ wait_avg|safe }};
+  const coveragePct = {{ coverage_pct|safe }};
+
+  const sctx = document.getElementById('staffChart').getContext('2d');
+  new Chart(sctx, {
+    type: 'bar',
+    data: {
+      labels: labels,
+      datasets: [
+        { type: 'bar', label: 'Avg staff present', data: staffAvg, backgroundColor: 'rgba(96,165,250,0.6)', yAxisID: 'y', borderRadius: 3 },
+        { type: 'line', label: 'Avg service wait (s)', data: waitAvg, borderColor: 'rgba(251,191,36,1)', tension: 0.35, borderWidth: 2, pointRadius: 3, yAxisID: 'y1' }
+      ]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { labels: { boxWidth: 10 } } },
+      scales: {
+        y: { beginAtZero: true, position: 'left', grid: { color: 'rgba(255,255,255,0.04)' } },
+        y1: { position: 'right', grid: { display: false } },
+        x: { grid: { display: false } }
+      }
+    }
+  });
+
+  const cctx = document.getElementById('coverageChart').getContext('2d');
+  new Chart(cctx, {
+    type: 'line',
+    data: {
+      labels: labels,
+      datasets: [{
+        label: 'Coverage %', data: coveragePct,
+        borderColor: 'rgba(52,211,153,1)',
+        backgroundColor: 'rgba(52,211,153,0.1)',
+        fill: true, tension: 0.35, borderWidth: 2, pointRadius: 3,
+      }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { display: false } },
+      scales: { y: { beginAtZero: true, max: 100, grid: { color: 'rgba(255,255,255,0.04)' }, ticks: { callback: v => v + '%' } }, x: { grid: { display: false } } }
+    }
+  });
+})();
+</script>
+{% endblock %}

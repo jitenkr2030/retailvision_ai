@@ -1,0 +1,27 @@
+# RetailVision AI — Edge Device Dockerfile
+# Build: docker build -t retailvision-edge -f Dockerfile.edge .
+# Run:   docker run --rm --network host -e RV_API_URL=https://your-app.example.com -e RV_API_KEY=rv_xxx retailvision-edge --rtsp rtsp://... --store-id 1 --camera-id 1
+
+FROM python:3.12-slim
+
+ENV PYTHONUNBUFFERED=1 \
+    PYTHONDONTWRITEBYTECODE=1
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    libgl1 \
+    libglib2.0-0 \
+    && rm -rf /var/lib/apt/lists/*
+
+WORKDIR /edge
+
+# Install edge client dependencies only (no Django)
+RUN pip install --no-cache-dir opencv-python-headless numpy
+
+# Copy the edge_client package
+COPY edge_client/ ./edge_client/
+
+# Set PYTHONPATH so `python -m edge_client` works
+ENV PYTHONPATH=/edge
+
+ENTRYPOINT ["python", "-m", "edge_client"]
+CMD ["--help"]

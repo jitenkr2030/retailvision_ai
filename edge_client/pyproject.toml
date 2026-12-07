@@ -1,0 +1,19 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "retailvision-edge-client"
+version = "1.0.0"
+description = "RetailVision AI — on-premise AI edge device client (OpenCV motion detection + centroid tracker + RTSP/synthetic source + cloud ingest)."
+requires-python = ">=3.9"
+dependencies = [
+  "opencv-python>=4.5",
+  "numpy>=1.20",
+]
+
+[project.scripts]
+rv-edge = "edge_client.run:main"
+
+[tool.setuptools.packages.find]
+include = ["edge_client*"]
